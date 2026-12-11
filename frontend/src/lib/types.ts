@@ -1,5 +1,6 @@
 import type { Category } from "./quest-schema";
 import type { PlaceType } from "./place-schema";
+import type { Rarity } from "./reward-schema";
 
 export interface Quest {
   id: string;
@@ -57,4 +58,33 @@ export interface Place {
   deletedAt?: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface Reward {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+  rarity: Rarity;
+  requiredXp: number;
+  requiredQuests: number;
+  category?: Category | null;
+  isSecret: boolean;
+  availableUntil?: string | null;
+  deletedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RewardProgress extends Reward {
+  unlocked: boolean;
+  progress: number;
+  questsDone: number;
+}
+
+export interface MyRewards {
+  items: RewardProgress[];
+  totalXp: number;
+  completed: number;
+  unlocked: number;
 }

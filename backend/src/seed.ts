@@ -4,6 +4,8 @@ import { QuestModel } from "./models/quest.model.js";
 import { CompletionModel } from "./models/completion.model.js";
 import { PlaceModel } from "./models/place.model.js";
 import { PLACES } from "./seed/places.js";
+import { RewardModel } from "./models/reward.model.js";
+import { REWARDS } from "./seed/rewards.js";
 import type { z } from "zod";
 import type { createQuestSchema } from "./schemas/quest.schema.js";
 
@@ -158,6 +160,10 @@ async function main() {
   await PlaceModel.deleteMany({});
   const places = await PlaceModel.insertMany(PLACES);
   console.log(`📍 ${places.length} lugares cargados`);
+
+  await RewardModel.deleteMany({});
+  const rewards = await RewardModel.insertMany(REWARDS);
+  console.log(`🏅 ${rewards.length} logros cargados`);
 
   // Algunas misiones completadas para que el ranking no arranque vacío.
   const done = quests.slice(0, 3);

@@ -44,6 +44,9 @@ export function Layout() {
             <NavLink to="/lugares" onClick={close}>
               Lugares
             </NavLink>
+            <NavLink to="/logros" onClick={close}>
+              Logros
+            </NavLink>
             {session && (
               <NavLink to="/perfil" onClick={close}>
                 Mi perfil

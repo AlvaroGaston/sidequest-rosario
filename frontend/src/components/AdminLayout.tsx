@@ -3,6 +3,7 @@ import { NavLink, Outlet } from "react-router";
 const LINKS = [
   { to: "/admin", label: "🗺️ Misiones", end: true },
   { to: "/admin/lugares", label: "📍 Lugares" },
+  { to: "/admin/logros", label: "🏅 Logros" },
   { to: "/admin/usuarios", label: "👥 Usuarios" },
 ];
 

@@ -1055,3 +1055,91 @@ select[aria-invalid="true"] {
   height: 18px;
   accent-color: var(--accent);
 }
+
+/* ---------- Logros ---------- */
+.reward-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.reward-card {
+  --cat: var(--accent);
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  background: var(--card);
+  border: 2px solid color-mix(in srgb, var(--cat) 50%, transparent);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+.reward-card.locked {
+  filter: grayscale(0.7);
+  opacity: 0.75;
+}
+.reward-card.unlocked {
+  box-shadow:
+    var(--shadow),
+    0 0 18px color-mix(in srgb, var(--cat) 35%, transparent);
+}
+.reward-icon {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--cat) 18%, var(--bg-2));
+}
+.reward-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.reward-body h3 {
+  margin: 2px 0 0;
+  font-size: 1.05rem;
+}
+.reward-body p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.reward-req {
+  color: var(--accent);
+  font-weight: 700;
+}
+.mini-bar {
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--bg-2);
+  overflow: hidden;
+}
+.mini-bar div {
+  height: 100%;
+  background: var(--cat);
+}
+.reward-summary {
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.filter-hint {
+  align-self: center;
+  margin: 0;
+}
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.badge-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--accent);
+  font-weight: 700;
+  font-size: 0.9rem;
+}

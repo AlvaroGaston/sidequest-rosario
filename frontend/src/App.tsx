@@ -7,6 +7,7 @@ import { QuestsPage } from "./pages/QuestsPage";
 import { QuestDetailPage } from "./pages/QuestDetailPage";
 import { PlacesPage } from "./pages/PlacesPage";
 import { PlaceDetailPage } from "./pages/PlaceDetailPage";
+import { RewardsPage } from "./pages/RewardsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { ProfilePage } from "./pages/ProfilePage";
@@ -14,6 +15,8 @@ import { AdminPage } from "./pages/admin/AdminPage";
 import { QuestFormPage } from "./pages/admin/QuestFormPage";
 import { AdminPlacesPage } from "./pages/admin/AdminPlacesPage";
 import { PlaceFormPage } from "./pages/admin/PlaceFormPage";
+import { AdminRewardsPage } from "./pages/admin/AdminRewardsPage";
+import { RewardFormPage } from "./pages/admin/RewardFormPage";
 import { AdminUsersPage } from "./pages/admin/AdminUsersPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 
@@ -28,6 +31,7 @@ export function App() {
           <Route path="quests/:id" element={<QuestDetailPage />} />
           <Route path="lugares" element={<PlacesPage />} />
           <Route path="lugares/:id" element={<PlaceDetailPage />} />
+          <Route path="logros" element={<RewardsPage />} />
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
 
@@ -56,6 +60,9 @@ export function App() {
             <Route path="lugares" element={<AdminPlacesPage />} />
             <Route path="lugares/new" element={<PlaceFormPage />} />
             <Route path="lugares/:id/edit" element={<PlaceFormPage />} />
+            <Route path="logros" element={<AdminRewardsPage />} />
+            <Route path="logros/new" element={<RewardFormPage />} />
+            <Route path="logros/:id/edit" element={<RewardFormPage />} />
             <Route path="usuarios" element={<AdminUsersPage />} />
           </Route>
 

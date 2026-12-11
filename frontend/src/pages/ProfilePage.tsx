@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { useDeleteCompletionMutation, useMyCompletionsQuery } from "../store/questsApi";
 import { useAppDispatch } from "../store";
@@ -6,17 +7,20 @@ import type { Completion } from "../lib/types";
 import { useSession } from "../lib/auth-client";
 import { errorMessage } from "../lib/errors";
 import { CategoryBadge, Spinner, XpBar } from "../components/ui";
+import { ConfirmModal } from "../components/ConfirmModal";
 
 export function ProfilePage() {
   const { data: session } = useSession();
   const dispatch = useAppDispatch();
   const { data, isLoading, error } = useMyCompletionsQuery();
-  const [deleteCompletion] = useDeleteCompletionMutation();
+  const [deleteCompletion, { isLoading: removing }] = useDeleteCompletionMutation();
+  const [toRemove, setToRemove] = useState<Completion | null>(null);
 
-  async function remove(c: Completion) {
-    if (!confirm(`¿Quitar "${c.quest?.title ?? "esta misión"}" de tus completadas? Perdés ${c.xp} XP.`)) return;
+  async function remove() {
+    if (!toRemove) return;
     try {
-      await deleteCompletion(c.id).unwrap();
+      await deleteCompletion(toRemove.id).unwrap();
+      setToRemove(null);
       dispatch(showToast("Misión quitada de tus completadas", "info"));
     } catch (e) {
       dispatch(showToast(errorMessage(e), "error"));
@@ -69,12 +73,24 @@ export function ProfilePage() {
                 <p className="muted">Completada el {new Date(c.createdAt).toLocaleDateString("es-AR")}</p>
               </div>
               <span className="xp-text">+{c.xp} XP</span>
-              <button className="btn btn-ghost btn-sm" onClick={() => remove(c)}>
+              <button className="btn btn-ghost btn-sm" onClick={() => setToRemove(c)}>
                 Quitar
               </button>
             </li>
           ))}
         </ul>
+      )}
+      {toRemove && (
+        <ConfirmModal
+          title="¿Quitar de tus completadas?"
+          onCancel={() => setToRemove(null)}
+          busy={removing}
+          actions={[{ label: "Sí, quitar", variant: "danger", onClick: remove }]}
+        >
+          <p>
+            Vas a quitar <strong>{toRemove.quest?.title ?? "esta misión"}</strong> y perder <strong>{toRemove.xp} XP</strong>.
+          </p>
+        </ConfirmModal>
       )}
     </>
   );

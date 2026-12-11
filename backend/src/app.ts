@@ -5,6 +5,7 @@ import { questsRouter } from "./routes/quests.routes.js";
 import { completionsRouter } from "./routes/completions.routes.js";
 import { rankingRouter } from "./routes/ranking.routes.js";
 import { placesRouter } from "./routes/places.routes.js";
+import { rewardsRouter } from "./routes/rewards.routes.js";
 
 export const app = express();
 
@@ -29,6 +30,7 @@ app.use("/api/quests", questsRouter);
 app.use("/api/completions", completionsRouter);
 app.use("/api/ranking", rankingRouter);
 app.use("/api/places", placesRouter);
+app.use("/api/rewards", rewardsRouter);
 
 app.use("/api", (_req, res) => {
   res.status(404).json({ error: "Ruta no encontrada" });

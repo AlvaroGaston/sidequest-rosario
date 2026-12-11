@@ -9,6 +9,7 @@ export interface QuestFilters {
   neighborhood?: string;
   difficulty?: string | number;
   all?: boolean;
+  deleted?: boolean;
 }
 
 export interface MyCompletions {
@@ -49,9 +50,14 @@ export const questsApi = api.injectEndpoints({
         { type: "Quest", id: "LIST" },
       ],
     }),
-    deleteQuest: build.mutation<void, string>({
-      query: (id) => ({ url: `/quests/${id}`, method: "DELETE" }),
-      invalidatesTags: [{ type: "Quest", id: "LIST" }, "Completion", "Ranking"],
+    // hard=false: baja lógica (papelera). hard=true: baja física.
+    deleteQuest: build.mutation<void, { id: string; hard?: boolean }>({
+      query: ({ id, hard }) => ({ url: `/quests/${id}${hard ? "?hard=true" : ""}`, method: "DELETE" }),
+      invalidatesTags: (_r, _e, { id }) => [{ type: "Quest", id }, { type: "Quest", id: "LIST" }, "Completion", "Ranking"],
+    }),
+    restoreQuest: build.mutation<Quest, string>({
+      query: (id) => ({ url: `/quests/${id}/restore`, method: "PATCH" }),
+      invalidatesTags: (_r, _e, id) => [{ type: "Quest", id }, { type: "Quest", id: "LIST" }],
     }),
 
     myCompletions: build.query<MyCompletions, void>({
@@ -82,6 +88,7 @@ export const {
   useCreateQuestMutation,
   useUpdateQuestMutation,
   useDeleteQuestMutation,
+  useRestoreQuestMutation,
   useMyCompletionsQuery,
   useCompleteQuestMutation,
   useDeleteCompletionMutation,

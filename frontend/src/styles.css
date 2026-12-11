@@ -986,3 +986,31 @@ select[aria-invalid="true"] {
   opacity: 0.6;
   transition: opacity 0.15s;
 }
+
+/* ---------- Pestañas Activos / Papelera ---------- */
+.tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.tab {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.tab.active {
+  background: var(--card-2);
+  color: var(--text);
+}
+.modal-body p {
+  margin: 0 0 10px;
+}

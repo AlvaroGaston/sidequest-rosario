@@ -12,6 +12,7 @@ export interface Quest {
   deadline?: string | null;
   isNight: boolean;
   isActive: boolean;
+  deletedAt?: string | null;
   imageUrl?: string;
   createdAt: string;
   updatedAt: string;

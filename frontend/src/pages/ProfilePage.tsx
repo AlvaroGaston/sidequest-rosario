@@ -8,11 +8,14 @@ import { useSession } from "../lib/auth-client";
 import { errorMessage } from "../lib/errors";
 import { CategoryBadge, Spinner, XpBar } from "../components/ui";
 import { ConfirmModal } from "../components/ConfirmModal";
+import { useMyRewardsQuery } from "../store/rewardsApi";
 
 export function ProfilePage() {
   const { data: session } = useSession();
   const dispatch = useAppDispatch();
   const { data, isLoading, error } = useMyCompletionsQuery();
+  const { data: rewards } = useMyRewardsQuery();
+  const unlocked = rewards?.items.filter((r) => r.unlocked) ?? [];
   const [deleteCompletion, { isLoading: removing }] = useDeleteCompletionMutation();
   const [toRemove, setToRemove] = useState<Completion | null>(null);
 
@@ -42,6 +45,24 @@ export function ProfilePage() {
       </div>
 
       <XpBar xp={data?.totalXp ?? 0} />
+
+      <h2 className="section-title">
+        🏅 Mis logros{" "}
+        <small className="muted">
+          ({unlocked.length} de {rewards?.items.length ?? 0}) · <Link to="/logros">ver todos</Link>
+        </small>
+      </h2>
+      {unlocked.length === 0 ? (
+        <p className="muted">Todavía no desbloqueaste logros. ¡Completá tu primera misión!</p>
+      ) : (
+        <div className="badge-row">
+          {unlocked.map((r) => (
+            <span key={r.id} className="badge-pill" title={r.description}>
+              {r.icon} {r.name}
+            </span>
+          ))}
+        </div>
+      )}
 
       <h2 className="section-title">📜 Mis misiones completadas</h2>
       {error && <div className="alert">{errorMessage(error)}</div>}

@@ -1,39 +1,29 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { api } from "../lib/api";
+import { useDeleteCompletionMutation, useMyCompletionsQuery } from "../store/questsApi";
+import { useAppDispatch } from "../store";
+import { showToast } from "../store/uiSlice";
 import type { Completion } from "../lib/types";
 import { useSession } from "../lib/auth-client";
+import { errorMessage } from "../lib/errors";
 import { CategoryBadge, Spinner, XpBar } from "../components/ui";
 
 export function ProfilePage() {
   const { data: session } = useSession();
-  const [items, setItems] = useState<Completion[] | null>(null);
-  const [totalXp, setTotalXp] = useState(0);
-  const [error, setError] = useState("");
-
-  async function load() {
-    try {
-      const r = await api.myCompletions();
-      setItems(r.items);
-      setTotalXp(r.totalXp);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Error");
-    }
-  }
-
-  useEffect(() => {
-    load();
-  }, []);
+  const dispatch = useAppDispatch();
+  const { data, isLoading, error } = useMyCompletionsQuery();
+  const [deleteCompletion] = useDeleteCompletionMutation();
 
   async function remove(c: Completion) {
     if (!confirm(`¿Quitar "${c.quest?.title ?? "esta misión"}" de tus completadas? Perdés ${c.xp} XP.`)) return;
     try {
-      await api.deleteCompletion(c.id);
-      await load();
+      await deleteCompletion(c.id).unwrap();
+      dispatch(showToast("Misión quitada de tus completadas", "info"));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Error");
+      dispatch(showToast(errorMessage(e), "error"));
     }
   }
+
+  const items = data?.items;
 
   return (
     <>
@@ -47,11 +37,11 @@ export function ProfilePage() {
         </div>
       </div>
 
-      <XpBar xp={totalXp} />
+      <XpBar xp={data?.totalXp ?? 0} />
 
       <h2 className="section-title">📜 Mis misiones completadas</h2>
-      {error && <div className="alert">{error}</div>}
-      {!items && !error && <Spinner />}
+      {error && <div className="alert">{errorMessage(error)}</div>}
+      {isLoading && <Spinner />}
       {items && items.length === 0 && (
         <div className="empty-state">
           <div className="big-emoji">🎒</div>

@@ -1,19 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { api } from "../lib/api";
-import type { Paginated, Quest } from "../lib/types";
+import { useListQuestsQuery, useMyCompletionsQuery, useNeighborhoodsQuery } from "../store/questsApi";
 import { CATEGORIES, CATEGORY_INFO } from "../lib/quest-schema";
 import { useSession } from "../lib/auth-client";
+import { errorMessage } from "../lib/errors";
 import { QuestCard } from "../components/QuestCard";
+import { Pagination } from "../components/Pagination";
 import { Spinner } from "../components/ui";
 
 export function QuestsPage() {
   const [params, setParams] = useSearchParams();
   const { data: session } = useSession();
-  const [result, setResult] = useState<Paginated<Quest> | null>(null);
-  const [neighborhoods, setNeighborhoods] = useState<string[]>([]);
-  const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
-  const [error, setError] = useState("");
   const [searchInput, setSearchInput] = useState(params.get("search") ?? "");
 
   const page = Number(params.get("page") ?? 1);
@@ -22,29 +19,20 @@ export function QuestsPage() {
   const neighborhood = params.get("neighborhood") ?? "";
   const difficulty = params.get("difficulty") ?? "";
 
-  useEffect(() => {
-    api.neighborhoods().then(setNeighborhoods).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    if (!session) {
-      setCompletedIds(new Set());
-      return;
-    }
-    api
-      .myCompletions()
-      .then((r) => setCompletedIds(new Set(r.items.map((c) => c.quest?.id).filter(Boolean) as string[])))
-      .catch(() => {});
-  }, [session]);
-
-  useEffect(() => {
-    setResult(null);
-    setError("");
-    api
-      .listQuests({ page, limit: 9, search, category, neighborhood, difficulty })
-      .then(setResult)
-      .catch((e: Error) => setError(e.message));
-  }, [page, search, category, neighborhood, difficulty]);
+  const { data: result, isFetching, error } = useListQuestsQuery({
+    page,
+    limit: 9,
+    search,
+    category,
+    neighborhood,
+    difficulty,
+  });
+  const { data: neighborhoods = [] } = useNeighborhoodsQuery();
+  const { data: mine } = useMyCompletionsQuery(undefined, { skip: !session });
+  const completedIds = useMemo(
+    () => new Set((mine?.items ?? []).map((c) => c.quest?.id).filter(Boolean) as string[]),
+    [mine],
+  );
 
   // Búsqueda con debounce de 400 ms.
   useEffect(() => {
@@ -118,11 +106,11 @@ export function QuestsPage() {
         )}
       </div>
 
-      {error && <div className="alert">{error}</div>}
+      {error && <div className="alert">{errorMessage(error)}</div>}
       {!result && !error && <Spinner />}
 
       {result && (
-        <>
+        <div className={isFetching ? "is-refreshing" : undefined}>
           <p className="muted results-count">
             {result.total} {result.total === 1 ? "misión encontrada" : "misiones encontradas"}
           </p>
@@ -138,24 +126,8 @@ export function QuestsPage() {
               ))}
             </div>
           )}
-          {result.totalPages > 1 && (
-            <nav className="pagination" aria-label="Paginación">
-              <button className="btn btn-ghost" disabled={page <= 1} onClick={() => updateParam("page", String(page - 1))}>
-                ← Anterior
-              </button>
-              <span>
-                Página {result.page} de {result.totalPages}
-              </span>
-              <button
-                className="btn btn-ghost"
-                disabled={page >= result.totalPages}
-                onClick={() => updateParam("page", String(page + 1))}
-              >
-                Siguiente →
-              </button>
-            </nav>
-          )}
-        </>
+          <Pagination page={result.page} totalPages={result.totalPages} onChange={(p) => updateParam("page", String(p))} />
+        </div>
       )}
     </>
   );

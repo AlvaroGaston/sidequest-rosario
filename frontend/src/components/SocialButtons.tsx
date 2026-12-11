@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { api } from "../lib/api";
+import { useState } from "react";
+import { useProvidersQuery } from "../store/api";
 import { signIn } from "../lib/auth-client";
 
 const PROVIDERS = [
@@ -8,13 +8,9 @@ const PROVIDERS = [
 ] as const;
 
 export function SocialButtons({ redirect }: { redirect: string }) {
-  const [enabled, setEnabled] = useState<string[] | null>(null);
+  const { data: enabled } = useProvidersQuery();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
-
-  useEffect(() => {
-    api.providers().then(setEnabled).catch(() => setEnabled([]));
-  }, []);
 
   async function login(provider: "github" | "google") {
     // Un solo intento a la vez: un segundo clic invalidaría el "state" del primero.

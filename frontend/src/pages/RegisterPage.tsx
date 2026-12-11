@@ -6,12 +6,15 @@ import { Link, Navigate, useNavigate } from "react-router";
 import { registerSchema } from "../lib/quest-schema";
 import { signUp, useSession } from "../lib/auth-client";
 import { FieldError } from "../components/ui";
+import { useAppDispatch } from "../store";
+import { api } from "../store/api";
 import { SocialButtons } from "../components/SocialButtons";
 
 type RegisterValues = z.infer<typeof registerSchema>;
 
 export function RegisterPage() {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
   const { data: session } = useSession();
   const [serverError, setServerError] = useState("");
   const {
@@ -33,6 +36,7 @@ export function RegisterPage() {
       );
       return;
     }
+    dispatch(api.util.resetApiState());
     navigate("/quests", { replace: true });
   }
 

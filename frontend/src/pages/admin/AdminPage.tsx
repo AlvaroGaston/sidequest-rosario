@@ -1,43 +1,29 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
-import { api } from "../../lib/api";
-import type { Paginated, Quest } from "../../lib/types";
+import { useDeleteQuestMutation, useListQuestsQuery } from "../../store/questsApi";
+import { useAppDispatch } from "../../store";
+import { showToast } from "../../store/uiSlice";
+import type { Quest } from "../../lib/types";
+import { errorMessage } from "../../lib/errors";
+import { Pagination } from "../../components/Pagination";
 import { CategoryBadge, Spinner, Stars } from "../../components/ui";
 
 export function AdminPage() {
+  const dispatch = useAppDispatch();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const [result, setResult] = useState<Paginated<Quest> | null>(null);
-  const [error, setError] = useState("");
+  const { data: result, error, isLoading } = useListQuestsQuery({ page, limit: 10, search, all: true });
+  const [deleteQuest, { isLoading: deleting }] = useDeleteQuestMutation();
   const [toDelete, setToDelete] = useState<Quest | null>(null);
-  const [deleting, setDeleting] = useState(false);
-
-  async function load() {
-    setError("");
-    try {
-      setResult(await api.listQuests({ page, limit: 10, search, all: true }));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Error");
-    }
-  }
-
-  useEffect(() => {
-    const t = setTimeout(load, 250);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, search]);
 
   async function confirmDelete() {
     if (!toDelete) return;
-    setDeleting(true);
     try {
-      await api.deleteQuest(toDelete.id);
+      await deleteQuest(toDelete.id).unwrap();
+      dispatch(showToast(`Se eliminó "${toDelete.title}"`));
       setToDelete(null);
-      await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Error al eliminar");
-    } finally {
-      setDeleting(false);
+      dispatch(showToast(errorMessage(e, "Error al eliminar"), "error"));
     }
   }
 
@@ -65,8 +51,8 @@ export function AdminPage() {
         />
       </div>
 
-      {error && <div className="alert">{error}</div>}
-      {!result && !error && <Spinner />}
+      {error && <div className="alert">{errorMessage(error)}</div>}
+      {isLoading && <Spinner />}
       {result && (
         <div className="table-wrap">
           <table className="table">
@@ -118,19 +104,7 @@ export function AdminPage() {
           </table>
         </div>
       )}
-      {result && result.totalPages > 1 && (
-        <nav className="pagination">
-          <button className="btn btn-ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-            ← Anterior
-          </button>
-          <span>
-            Página {result.page} de {result.totalPages}
-          </span>
-          <button className="btn btn-ghost" disabled={page >= result.totalPages} onClick={() => setPage(page + 1)}>
-            Siguiente →
-          </button>
-        </nav>
-      )}
+      {result && <Pagination page={result.page} totalPages={result.totalPages} onChange={setPage} />}
 
       {toDelete && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="del-title">

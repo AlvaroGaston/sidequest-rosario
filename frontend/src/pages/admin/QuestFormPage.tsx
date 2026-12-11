@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useNavigate, useParams } from "react-router";
-import { api, ApiError } from "../../lib/api";
+import { useCreateQuestMutation, useGetQuestQuery, useUpdateQuestMutation } from "../../store/questsApi";
+import { useAppDispatch } from "../../store";
+import { showToast } from "../../store/uiSlice";
+import { errorMessage, fieldErrors } from "../../lib/errors";
 import { CATEGORIES, CATEGORY_INFO, makeQuestFormSchema, type QuestFormValues } from "../../lib/quest-schema";
 import { FieldError, Spinner } from "../../components/ui";
 
@@ -24,9 +27,12 @@ export function QuestFormPage() {
   const { id } = useParams();
   const isNew = !id;
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(!isNew);
+  const dispatch = useAppDispatch();
   const [serverError, setServerError] = useState("");
   const schema = useMemo(() => makeQuestFormSchema(isNew), [isNew]);
+  const { data: quest, isLoading, error: loadError } = useGetQuestQuery(id ?? "", { skip: isNew });
+  const [createQuest] = useCreateQuestMutation();
+  const [updateQuest] = useUpdateQuestMutation();
 
   const {
     register,
@@ -36,59 +42,49 @@ export function QuestFormPage() {
     formState: { errors, isSubmitting },
   } = useForm<QuestFormValues>({ resolver: zodResolver(schema), defaultValues: EMPTY });
 
+  // Cuando llega la misión desde la API (o la caché de RTK Query), carga el formulario.
   useEffect(() => {
-    if (!id) return;
-    api
-      .getQuest(id)
-      .then((q) => {
-        reset({
-          title: q.title,
-          description: q.description,
-          category: q.category,
-          neighborhood: q.neighborhood,
-          difficulty: q.difficulty,
-          xp: q.xp,
-          estimatedMinutes: q.estimatedMinutes,
-          deadline: q.deadline ? q.deadline.slice(0, 10) : "",
-          isNight: q.isNight,
-          isActive: q.isActive,
-          imageUrl: q.imageUrl ?? "",
-        });
-        setLoading(false);
-      })
-      .catch(() => {
-        setServerError("No se encontró la misión");
-        setLoading(false);
-      });
-  }, [id, reset]);
+    if (!quest) return;
+    reset({
+      title: quest.title,
+      description: quest.description,
+      category: quest.category,
+      neighborhood: quest.neighborhood,
+      difficulty: quest.difficulty,
+      xp: quest.xp,
+      estimatedMinutes: quest.estimatedMinutes,
+      deadline: quest.deadline ? quest.deadline.slice(0, 10) : "",
+      isNight: quest.isNight,
+      isActive: quest.isActive,
+      imageUrl: quest.imageUrl ?? "",
+    });
+  }, [quest, reset]);
 
   async function onSubmit(values: QuestFormValues) {
     setServerError("");
-    const payload = {
+    const payload: Record<string, unknown> = {
       ...values,
       deadline: values.deadline ? new Date(`${values.deadline}T23:59:59`).toISOString() : null,
     };
-    if (isNew && !payload.deadline) delete (payload as Partial<typeof payload>).deadline;
+    if (isNew && !payload.deadline) delete payload.deadline;
     try {
-      if (isNew) await api.createQuest(payload);
-      else await api.updateQuest(id!, payload);
+      if (isNew) await createQuest(payload).unwrap();
+      else await updateQuest({ id: id!, body: payload }).unwrap();
+      dispatch(showToast(isNew ? "Misión publicada" : "Cambios guardados"));
       navigate("/admin");
     } catch (e) {
-      if (e instanceof ApiError) {
-        setServerError(e.message);
-        // Muestra debajo de cada campo los errores 400 que devuelve la API.
-        Object.entries(e.details ?? {}).forEach(([field, msgs]) => {
-          if (msgs?.length && field in EMPTY) {
-            setError(field as keyof QuestFormValues, { type: "server", message: msgs[0] });
-          }
-        });
-      } else {
-        setServerError("No se pudo guardar");
-      }
+      setServerError(errorMessage(e, "No se pudo guardar"));
+      // Muestra debajo de cada campo los errores 400 que devuelve la API.
+      Object.entries(fieldErrors(e)).forEach(([field, msgs]) => {
+        if (msgs?.length && field in EMPTY) {
+          setError(field as keyof QuestFormValues, { type: "server", message: msgs[0] });
+        }
+      });
     }
   }
 
-  if (loading) return <Spinner />;
+  if (isLoading) return <Spinner />;
+  if (loadError) return <div className="alert">No se encontró la misión.</div>;
 
   return (
     <div className="form-page">

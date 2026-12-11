@@ -6,6 +6,8 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { loginSchema } from "../lib/quest-schema";
 import { signIn, useSession } from "../lib/auth-client";
 import { FieldError } from "../components/ui";
+import { useAppDispatch } from "../store";
+import { api } from "../store/api";
 import { SocialButtons } from "../components/SocialButtons";
 
 type LoginValues = z.infer<typeof loginSchema>;
@@ -34,6 +36,7 @@ export function LoginPage() {
   const [params] = useSearchParams();
   const redirect = safeRedirect(params.get("redirect"));
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
   const { data: session } = useSession();
   const [serverError, setServerError] = useState(() => oauthErrorMessage(params.get("error")));
   const {
@@ -51,6 +54,7 @@ export function LoginPage() {
       setServerError(error.status === 401 ? "Email o contraseña incorrectos" : (error.message ?? "No se pudo iniciar sesión"));
       return;
     }
+    dispatch(api.util.resetApiState()); // datos frescos para el usuario que entró
     navigate(redirect, { replace: true });
   }
 

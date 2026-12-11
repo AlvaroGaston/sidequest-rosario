@@ -1,4 +1,5 @@
 import type { Category } from "./quest-schema";
+import type { PlaceType } from "./place-schema";
 
 export interface Quest {
   id: string;
@@ -39,4 +40,21 @@ export interface RankingEntry {
   name: string;
   totalXp: number;
   completed: number;
+}
+
+export interface Place {
+  id: string;
+  name: string;
+  description: string;
+  type: PlaceType;
+  neighborhood: string;
+  address: string;
+  rating: number;
+  priceLevel: number;
+  openLate: boolean;
+  website?: string;
+  imageUrl?: string;
+  deletedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
 }

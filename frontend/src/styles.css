@@ -938,3 +938,51 @@ select[aria-invalid="true"] {
   font-size: 0.85rem;
   text-align: center;
 }
+
+/* ---------- Toasts globales (slice ui de Redux) ---------- */
+.toasts {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  display: grid;
+  gap: 8px;
+  max-width: min(360px, calc(100vw - 32px));
+}
+.toast-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  animation: toast-in 0.2s ease-out;
+}
+.toast-item span {
+  flex: 1;
+}
+.toast-item.success {
+  border-color: rgba(61, 220, 132, 0.6);
+}
+.toast-item.error {
+  border-color: rgba(255, 77, 109, 0.7);
+}
+.toast-item button {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+@keyframes toast-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+.is-refreshing {
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}

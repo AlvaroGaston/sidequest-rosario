@@ -1,15 +1,23 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { signOut, useSession } from "../lib/auth-client";
+import { useAppDispatch } from "../store";
+import { api } from "../store/api";
+import { showToast } from "../store/uiSlice";
+import { Toasts } from "./Toasts";
 
 export function Layout() {
   const { data: session, isPending } = useSession();
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
   const [open, setOpen] = useState(false);
   const isAdmin = session?.user.role === "admin";
 
   async function handleLogout() {
     await signOut();
+    // Limpia la caché de la API para no mostrar datos del usuario anterior.
+    dispatch(api.util.resetApiState());
+    dispatch(showToast("Sesión cerrada", "info"));
     setOpen(false);
     navigate("/");
   }
@@ -72,6 +80,7 @@ export function Layout() {
       </header>
       <main className="container main">
         <Outlet />
+        <Toasts />
       </main>
       <footer className="footer">
         <div className="container">SideQuest Rosario · TP 2 Full Stack · Hecho con Express, MongoDB y React</div>

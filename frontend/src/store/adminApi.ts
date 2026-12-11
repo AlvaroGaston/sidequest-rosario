@@ -6,20 +6,23 @@ export interface AdminUser {
   name: string;
   email: string;
   role?: string | null;
-  createdAt: string | Date;
+  createdAt: string;
 }
 
 export interface AdminSession {
   id: string;
   token: string;
   userId: string;
-  createdAt: string | Date;
-  expiresAt: string | Date;
+  createdAt: string;
+  expiresAt: string;
   ipAddress?: string | null;
   userAgent?: string | null;
 }
 
 type AuthResult = { data: unknown; error: { message?: string; status?: number } | null };
+
+/** El cliente de Better Auth devuelve Date: el store de Redux solo guarda datos serializables (strings ISO). */
+const serializable = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
 /** Error del cliente de Better Auth con el mismo formato que usa fetchBaseQuery. */
 function authError(res: AuthResult) {
@@ -28,7 +31,7 @@ function authError(res: AuthResult) {
 
 /** Convierte la respuesta { data, error } del cliente de Better Auth al formato de RTK Query. */
 function wrap(res: AuthResult): { data: unknown } | ReturnType<typeof authError> {
-  return res.error || res.data == null ? authError(res) : { data: res.data };
+  return res.error || res.data == null ? authError(res) : { data: serializable(res.data) };
 }
 
 /**
@@ -45,7 +48,7 @@ export const adminApi = api
             query: { limit: 200, sortBy: "createdAt", sortDirection: "desc" },
           });
           if (res.error || !res.data) return authError(res);
-          return { data: res.data.users as unknown as AdminUser[] };
+          return { data: serializable(res.data.users) as AdminUser[] };
         },
         providesTags: ["User"],
       }),
@@ -59,7 +62,7 @@ export const adminApi = api
           if (res.error || !res.data) return authError(res);
           // Solo las sesiones que siguen vigentes.
           const now = Date.now();
-          const sessions = (res.data.sessions as unknown as AdminSession[]).filter((s) => new Date(s.expiresAt).getTime() > now);
+          const sessions = (serializable(res.data.sessions) as AdminSession[]).filter((s) => new Date(s.expiresAt).getTime() > now);
           return { data: sessions };
         },
         providesTags: (_r, _e, userId) => [{ type: "Session", id: userId }],

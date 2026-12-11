@@ -4,7 +4,7 @@ const LINKS = [
   { to: "/admin", label: "🗺️ Misiones", end: true },
   { to: "/admin/lugares", label: "📍 Lugares" },
   { to: "/admin/logros", label: "🏅 Logros" },
-  { to: "/admin/usuarios", label: "👥 Usuarios" },
+  { to: "/admin/usuarios", label: "👥 Usuarios y sesiones" },
 ];
 
 /** Marco del panel de administración: sub-menú con cada modelo + la pantalla elegida. */

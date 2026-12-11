@@ -1,59 +1,39 @@
-import { useEffect, useState } from "react";
-import { authClient, useSession } from "../../lib/auth-client";
+import { useState } from "react";
+import { useSession } from "../../lib/auth-client";
+import { useListUsersQuery, useSetRoleMutation, type AdminUser } from "../../store/adminApi";
+import { useAppDispatch } from "../../store";
+import { showToast } from "../../store/uiSlice";
+import { errorMessage } from "../../lib/errors";
+import { SessionsModal } from "../../components/SessionsModal";
 import { Spinner } from "../../components/ui";
 
-interface AdminUser {
-  id: string;
-  name: string;
-  email: string;
-  role?: string | null;
-  createdAt: Date | string;
-}
-
+/** Usuarios, roles y sesiones activas (plugin admin de Better Auth). */
 export function AdminUsersPage() {
   const { data: session } = useSession();
-  const [users, setUsers] = useState<AdminUser[] | null>(null);
-  const [error, setError] = useState("");
-  const [savingId, setSavingId] = useState<string | null>(null);
-  const [notice, setNotice] = useState("");
-
-  async function load() {
-    const { data, error } = await authClient.admin.listUsers({
-      query: { limit: 100, sortBy: "createdAt", sortDirection: "desc" },
-    });
-    if (error) setError(error.message ?? "No se pudieron cargar los usuarios");
-    else setUsers(data.users as AdminUser[]);
-  }
-
-  useEffect(() => {
-    load();
-  }, []);
+  const dispatch = useAppDispatch();
+  const { data: users, isLoading, error } = useListUsersQuery();
+  const [setRole, { isLoading: saving, originalArgs }] = useSetRoleMutation();
+  const [sessionsOf, setSessionsOf] = useState<AdminUser | null>(null);
 
   async function changeRole(user: AdminUser, role: "user" | "admin") {
-    setSavingId(user.id);
-    setNotice("");
-    setError("");
-    const { error } = await authClient.admin.setRole({ userId: user.id, role });
-    setSavingId(null);
-    if (error) {
-      setError(error.message ?? "No se pudo cambiar el rol");
-      return;
+    try {
+      await setRole({ userId: user.id, role }).unwrap();
+      dispatch(showToast(`${user.name} ahora es ${role}`));
+    } catch (e) {
+      dispatch(showToast(errorMessage(e, "No se pudo cambiar el rol"), "error"));
     }
-    setNotice(`${user.name} ahora es ${role}`);
-    await load();
   }
 
   return (
     <>
       <div className="page-head">
         <div>
-          <h1>👥 Usuarios</h1>
-          <p className="muted">Asigná quién puede ser Game Master.</p>
+          <h1>👥 Usuarios y sesiones</h1>
+          <p className="muted">Asigná quién puede ser Game Master y controlá las sesiones abiertas.</p>
         </div>
       </div>
-      {error && <div className="alert">{error}</div>}
-      {notice && <p className="toast">{notice}</p>}
-      {!users && !error && <Spinner />}
+      {error && <div className="alert">{errorMessage(error)}</div>}
+      {isLoading && <Spinner />}
       {users && (
         <div className="table-wrap">
           <table className="table">
@@ -63,6 +43,7 @@ export function AdminUsersPage() {
                 <th>Email</th>
                 <th>Alta</th>
                 <th>Rol</th>
+                <th aria-label="Sesiones" />
               </tr>
             </thead>
             <tbody>
@@ -78,7 +59,7 @@ export function AdminUsersPage() {
                     <td>
                       <select
                         value={u.role ?? "user"}
-                        disabled={isMe || savingId === u.id}
+                        disabled={isMe || (saving && originalArgs?.userId === u.id)}
                         title={isMe ? "No podés quitarte el rol de admin a vos mismo" : undefined}
                         onChange={(e) => changeRole(u, e.target.value as "user" | "admin")}
                         aria-label={`Rol de ${u.name}`}
@@ -87,12 +68,20 @@ export function AdminUsersPage() {
                         <option value="admin">admin</option>
                       </select>
                     </td>
+                    <td className="row-actions">
+                      <button className="btn btn-ghost btn-sm" onClick={() => setSessionsOf(u)}>
+                        🔐 Sesiones
+                      </button>
+                    </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
+      )}
+      {sessionsOf && (
+        <SessionsModal user={sessionsOf} currentToken={session?.session.token} onClose={() => setSessionsOf(null)} />
       )}
     </>
   );

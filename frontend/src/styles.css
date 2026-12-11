@@ -1143,3 +1143,34 @@ select[aria-invalid="true"] {
   font-weight: 700;
   font-size: 0.9rem;
 }
+
+/* ---------- Sesiones ---------- */
+.modal-wide {
+  max-width: 640px;
+}
+.session-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: grid;
+  gap: 8px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.session-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+}
+.session-list li > div {
+  flex: 1;
+  min-width: 0;
+}
+.session-list p {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+}

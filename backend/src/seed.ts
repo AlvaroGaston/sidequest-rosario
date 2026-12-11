@@ -2,6 +2,8 @@ import { auth, authDb } from "./lib/auth.js";
 import { connectDb, disconnectDb } from "./db.js";
 import { QuestModel } from "./models/quest.model.js";
 import { CompletionModel } from "./models/completion.model.js";
+import { PlaceModel } from "./models/place.model.js";
+import { PLACES } from "./seed/places.js";
 import type { z } from "zod";
 import type { createQuestSchema } from "./schemas/quest.schema.js";
 
@@ -152,6 +154,10 @@ async function main() {
   await QuestModel.deleteMany({});
   const quests = await QuestModel.insertMany(QUESTS);
   console.log(`🗺️  ${quests.length} misiones cargadas`);
+
+  await PlaceModel.deleteMany({});
+  const places = await PlaceModel.insertMany(PLACES);
+  console.log(`📍 ${places.length} lugares cargados`);
 
   // Algunas misiones completadas para que el ranking no arranque vacío.
   const done = quests.slice(0, 3);

@@ -63,6 +63,7 @@ export const listQuestsQuerySchema = z.object({
   neighborhood: z.string().trim().max(50).optional(),
   difficulty: z.coerce.number().int().min(1).max(5).optional(),
   all: z.enum(["true", "false"]).optional(),
+  deleted: z.enum(["true", "false"]).optional(),
 });
 
 export const createCompletionSchema = z.object({

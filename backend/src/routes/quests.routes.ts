@@ -2,7 +2,8 @@ import { Router } from "express";
 import { isValidObjectId, type QueryFilter } from "mongoose";
 import { QuestModel, type Quest } from "../models/quest.model.js";
 import { CompletionModel } from "../models/completion.model.js";
-import { authMiddleware, getRequestSession, requireRole } from "../middlewares/auth.middleware.js";
+import { authMiddleware, requireRole } from "../middlewares/auth.middleware.js";
+import { escapeRegex, isAdminRequest, isHardDelete, paginated } from "../lib/http.js";
 import {
   createQuestSchema,
   listQuestsQuerySchema,
@@ -12,25 +13,27 @@ import {
 
 export const questsRouter = Router();
 
-const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Misiones visibles para el público: activas y no dadas de baja. */
+const PUBLIC_FILTER = { isActive: true, deletedAt: null };
 
 // GET /api/quests?page=&limit=&search=&category=&neighborhood=&difficulty=
-// Público. Solo un admin puede pedir también las inactivas con ?all=true.
+// Público. Un admin puede pedir también las inactivas (?all=true) o la papelera (?deleted=true).
 questsRouter.get("/", async (req, res) => {
   const parsed = listQuestsQuerySchema.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json(zodError(parsed.error));
     return;
   }
-  const { page, limit, search, category, neighborhood, difficulty, all } = parsed.data;
+  const { page, limit, search, category, neighborhood, difficulty, all, deleted } = parsed.data;
 
-  const filter: QueryFilter<Quest> = {};
-  let includeInactive = false;
-  if (all === "true") {
-    const session = await getRequestSession(req);
-    includeInactive = session?.user.role === "admin";
+  const filter: QueryFilter<Quest> = { ...PUBLIC_FILTER };
+  if (all === "true" || deleted === "true") {
+    if (await isAdminRequest(req)) {
+      delete filter.isActive;
+      // Papelera: solo las dadas de baja. Listado admin: todas menos las dadas de baja.
+      filter.deletedAt = deleted === "true" ? { $ne: null } : null;
+    }
   }
-  if (!includeInactive) filter.isActive = true;
   if (category) filter.category = category;
   if (difficulty) filter.difficulty = difficulty;
   if (neighborhood) filter.neighborhood = new RegExp(`^${escapeRegex(neighborhood)}$`, "i");
@@ -47,18 +50,18 @@ questsRouter.get("/", async (req, res) => {
     QuestModel.countDocuments(filter),
   ]);
 
-  res.json({ items, page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) });
+  res.json(paginated(items, total, page, limit));
 });
 
-// GET /api/quests/neighborhoods: barrios con misiones activas (para el filtro del listado).
+// GET /api/quests/neighborhoods: barrios con misiones visibles (para el filtro del listado).
 questsRouter.get("/neighborhoods", async (_req, res) => {
-  const neighborhoods = await QuestModel.distinct("neighborhood", { isActive: true });
+  const neighborhoods = await QuestModel.distinct("neighborhood", PUBLIC_FILTER);
   res.json(neighborhoods.sort((a, b) => a.localeCompare(b, "es")));
 });
 
 // GET /api/quests/random: misión destacada al azar para la home.
 questsRouter.get("/random", async (_req, res) => {
-  const [doc] = await QuestModel.aggregate([{ $match: { isActive: true } }, { $sample: { size: 1 } }]);
+  const [doc] = await QuestModel.aggregate([{ $match: PUBLIC_FILTER }, { $sample: { size: 1 } }]);
   if (!doc) {
     res.status(404).json({ error: "Todavía no hay misiones" });
     return;
@@ -66,14 +69,14 @@ questsRouter.get("/random", async (_req, res) => {
   res.json(QuestModel.hydrate(doc));
 });
 
-// GET /api/quests/:id
+// GET /api/quests/:id (una misión dada de baja solo la ve un admin)
 questsRouter.get("/:id", async (req, res) => {
   if (!isValidObjectId(req.params.id)) {
     res.status(400).json({ error: "Id inválido" });
     return;
   }
   const quest = await QuestModel.findById(req.params.id);
-  if (!quest) {
+  if (!quest || (quest.deletedAt && !(await isAdminRequest(req)))) {
     res.status(404).json({ error: "Misión no encontrada" });
     return;
   }
@@ -120,17 +123,49 @@ questsRouter.patch("/:id", authMiddleware, requireRole("admin"), async (req, res
   res.json(quest);
 });
 
+// PATCH /api/quests/:id/restore (admin): deshace una baja lógica.
+questsRouter.patch("/:id/restore", authMiddleware, requireRole("admin"), async (req, res) => {
+  if (!isValidObjectId(req.params.id)) {
+    res.status(400).json({ error: "Id inválido" });
+    return;
+  }
+  const quest = await QuestModel.findOneAndUpdate(
+    { _id: req.params.id, deletedAt: { $ne: null } },
+    { $set: { deletedAt: null } },
+    { new: true },
+  );
+  if (!quest) {
+    res.status(404).json({ error: "No hay una misión dada de baja con ese id" });
+    return;
+  }
+  res.json(quest);
+});
+
 // DELETE /api/quests/:id (admin)
+//  - por defecto: baja lógica (deletedAt = ahora). Se puede restaurar y se conservan los registros.
+//  - ?hard=true: baja física. Borra el documento y los registros de quienes la completaron.
 questsRouter.delete("/:id", authMiddleware, requireRole("admin"), async (req, res) => {
   if (!isValidObjectId(req.params.id)) {
     res.status(400).json({ error: "Id inválido" });
     return;
   }
-  const quest = await QuestModel.findByIdAndDelete(req.params.id);
+  if (isHardDelete(req)) {
+    const quest = await QuestModel.findByIdAndDelete(req.params.id);
+    if (!quest) {
+      res.status(404).json({ error: "Misión no encontrada" });
+      return;
+    }
+    await CompletionModel.deleteMany({ quest: quest._id });
+    res.status(204).end();
+    return;
+  }
+  const quest = await QuestModel.findOneAndUpdate(
+    { _id: req.params.id, deletedAt: null },
+    { $set: { deletedAt: new Date() } },
+  );
   if (!quest) {
     res.status(404).json({ error: "Misión no encontrada" });
     return;
   }
-  await CompletionModel.deleteMany({ quest: quest._id });
   res.status(204).end();
 });

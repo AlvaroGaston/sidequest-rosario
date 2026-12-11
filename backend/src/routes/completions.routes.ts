@@ -27,7 +27,7 @@ completionsRouter.post("/", async (req, res) => {
     return;
   }
   const quest = await QuestModel.findById(parsed.data.questId);
-  if (!quest || !quest.isActive) {
+  if (!quest || !quest.isActive || quest.deletedAt) {
     res.status(404).json({ error: "Misión no encontrada" });
     return;
   }

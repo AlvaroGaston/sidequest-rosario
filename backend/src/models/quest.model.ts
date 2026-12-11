@@ -13,6 +13,8 @@ const questSchema = new Schema(
     deadline: { type: Date, default: null },
     isNight: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
+    // Baja lógica: si tiene fecha, la misión está "en la papelera" y no se muestra al público.
+    deletedAt: { type: Date, default: null, index: true },
     imageUrl: { type: String, trim: true },
   },
   {

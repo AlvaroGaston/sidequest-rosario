@@ -41,6 +41,9 @@ export function Layout() {
             <NavLink to="/quests" onClick={close}>
               Misiones
             </NavLink>
+            <NavLink to="/lugares" onClick={close}>
+              Lugares
+            </NavLink>
             {session && (
               <NavLink to="/perfil" onClick={close}>
                 Mi perfil
@@ -48,11 +51,8 @@ export function Layout() {
             )}
             {isAdmin && (
               <>
-                <NavLink to="/admin" end onClick={close}>
+                <NavLink to="/admin" onClick={close}>
                   Game Master
-                </NavLink>
-                <NavLink to="/admin/usuarios" onClick={close}>
-                  Usuarios
                 </NavLink>
               </>
             )}
